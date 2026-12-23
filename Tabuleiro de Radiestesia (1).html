@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabuleiro de Radiestesia • Pêndulo Virtual</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        gold: {
+                            300: '#F5E0A3',
+                            400: '#E2C275',
+                            500: '#C9A24B',
+                            600: '#A67C2E',
+                            700: '#7D5B1C',
+                            800: '#8A5A00',
+                            900: '#78350F',
+                        },
+                        mystic: {
+                            950: '#070B14',
+                            900: '#0C1322',
+                            800: '#131D33',
+                            700: '#1D2B4A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at 50% 20%, #15213a 0%, #070b14 75%);
+            color: #f1e9d2;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Textura sutil de fundo */
+        .bg-stars {
+            background-image: 
+                radial-gradient(1px 1px at 20px 30px, rgba(226, 194, 117, 0.25), rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 80px 120px, rgba(255, 255, 255, 0.15), rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 160px 60px, rgba(226, 194, 117, 0.2), rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 240px 180px, rgba(255, 255, 255, 0.1), rgba(0,0,0,0));
+            background-size: 300px 300px;
+        }
+
+        /* Efeito de brilho dourado */
+        .gold-glow {
+            box-shadow: 0 0 25px rgba(201, 162, 75, 0.18), inset 0 0 15px rgba(201, 162, 75, 0.08);
+        }
+
+        .gold-text-glow {
+            text-shadow: 0 0 12px rgba(226, 194, 117, 0.45);
+        }
+
+        /* Alto contraste para título sobre fundos claros/brancos */
+        .title-high-contrast {
+            background: linear-gradient(135deg, #78350F 0%, #8A5A00 50%, #92400E 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 1px 2px rgba(120, 53, 15, 0.15);
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0c1322;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #7d5b1c;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c9a24b;
+        }
+
+        canvas {
+            touch-action: none;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        .btn-mystic {
+            background: linear-gradient(145deg, #d8b563, #9e762a);
+            box-shadow: 0 4px 18px rgba(201, 162, 75, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-mystic:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 24px rgba(201, 162, 75, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        }
+        .btn-mystic:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        .btn-mystic:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 0.65; }
+            50% { opacity: 1; }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 2.6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans bg-stars flex flex-col justify-between selection:bg-gold-500/30 selection:text-gold-300">
+
+    <!-- Cabeçalho -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-6 pb-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-center sm:text-left">
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wider title-high-contrast flex items-center justify-center sm:justify-start gap-2.5">
+                <svg class="w-7 h-7 text-gold-900 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="9" opacity="0.65"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8" stroke-linecap="round"/>
+                </svg>
+                Tabuleiro de Radiestesia
+            </h1>
+            <p class="text-xs sm:text-sm text-gold-900 font-medium mt-0.5 tracking-wide">
+                Gráficos radiestésicos e pêndulo virtual com física realista
+            </p>
+        </div>
+
+        <!-- Seletor de Material do Pêndulo -->
+        <div class="flex items-center gap-2 bg-mystic-900/80 border border-gold-500/25 rounded-full px-3 py-1.5 backdrop-blur-md">
+            <span class="text-xs text-gold-300/70 pl-1 hidden md:inline">Pêndulo:</span>
+            <button data-material="brass" class="material-btn px-2.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 bg-gold-500/20 text-gold-300 border border-gold-400/50" title="Latão Dourado">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-yellow-700 via-yellow-300 to-amber-100"></span>
+                Latão
+            </button>
+            <button data-material="quartz" class="material-btn px-2.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 text-slate-300 hover:text-white border border-transparent" title="Quartzo Transparente">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-slate-400 via-white to-sky-100"></span>
+                Quartzo
+            </button>
+            <button data-material="amethyst" class="material-btn px-2.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 text-slate-300 hover:text-white border border-transparent" title="Ametista">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-purple-900 via-purple-400 to-fuchsia-200"></span>
+                Ametista
+            </button>
+            <button data-material="copper" class="material-btn px-2.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 text-slate-300 hover:text-white border border-transparent" title="Cobre">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-orange-900 via-orange-400 to-amber-200"></span>
+                Cobre
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="w-full max-w-6xl mx-auto px-4 py-3 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Coluna Principal: Tabuleiro e Pêndulo -->
+        <section class="lg:col-span-8 flex flex-col items-center gap-4">
+            
+            <!-- Abas de Gráficos -->
+            <div class="w-full flex flex-wrap justify-center gap-2">
+                <button data-chart="yesno" class="chart-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border border-gold-400/60 bg-gold-500/20 text-gold-300 shadow-lg shadow-gold-500/10">
+                    Sim / Não / Talvez
+                </button>
+                <button data-chart="bovis" class="chart-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border border-gold-500/20 bg-mystic-900/70 text-slate-300 hover:border-gold-400/40 hover:text-gold-300">
+                    Biômetro de Bovis
+                </button>
+                <button data-chart="chakras" class="chart-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border border-gold-500/20 bg-mystic-900/70 text-slate-300 hover:border-gold-400/40 hover:text-gold-300">
+                    Chakras & Cores
+                </button>
+                <button data-chart="percent" class="chart-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border border-gold-500/20 bg-mystic-900/70 text-slate-300 hover:border-gold-400/40 hover:text-gold-300">
+                    Porcentagem (0–100%)
+                </button>
+            </div>
+
+            <!-- Container do Canvas (Tabuleiro + Pêndulo) -->
+            <div class="relative w-full max-w-[600px] aspect-square rounded-3xl bg-mystic-900/70 border border-gold-500/30 gold-glow overflow-hidden backdrop-blur-sm flex items-center justify-center">
+                <!-- Cantoneiras ornamentais -->
+                <div class="pointer-events-none absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-gold-400/50 rounded-tl-lg"></div>
+                <div class="pointer-events-none absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-gold-400/50 rounded-tr-lg"></div>
+                <div class="pointer-events-none absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-gold-400/50 rounded-bl-lg"></div>
+                <div class="pointer-events-none absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-gold-400/50 rounded-br-lg"></div>
+
+                <!-- Badge de Status no topo do tabuleiro -->
+                <div id="statusBadge" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-full bg-mystic-950/80 border border-gold-500/30 text-[11px] uppercase tracking-widest text-gold-300/90 backdrop-blur-md">
+                    Modo Livre • Arraste o pêndulo
+                </div>
+
+                <!-- Canvas principal -->
+                <canvas id="radiesthesiaCanvas" class="w-full h-full block"></canvas>
+
+                <!-- Cartão de Resultado Flutuante (aparece ao finalizar consulta) -->
+                <div id="resultOverlay" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10 opacity-0 translate-y-2 transition-all duration-500 max-w-[90%]">
+                    <div class="px-5 py-2.5 rounded-2xl bg-mystic-950/90 border border-gold-400/60 shadow-2xl shadow-gold-500/20 backdrop-blur-md text-center">
+                        <div class="text-[10px] uppercase tracking-widest text-gold-400/80">Resposta do Pêndulo</div>
+                        <div id="resultText" class="font-serif text-lg sm:text-xl font-bold text-gold-300 gold-text-glow mt-0.5">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dica rápida abaixo do tabuleiro -->
+            <p class="text-xs text-center text-slate-400 max-w-md">
+                Você pode <strong class="text-gold-300/90 font-medium">clicar e arrastar</strong> o pêndulo livremente para sentir sua física, ou digitar uma pergunta ao lado e clicar em <strong class="text-gold-300/90 font-medium">Consultar Pêndulo</strong>.
+            </p>
+        </section>
+
+        <!-- Coluna Lateral: Controles, Pergunta e Histórico -->
+        <aside class="lg:col-span-4 flex flex-col gap-5 w-full">
+            
+            <!-- Painel de Consulta -->
+            <div class="rounded-2xl bg-mystic-900/75 border border-gold-500/25 p-5 backdrop-blur-md gold-glow">
+                <h2 class="font-serif text-base font-semibold text-gold-300 tracking-wide flex items-center gap-2 mb-3">
+                    <svg class="w-4 h-4 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z" stroke-linejoin="round"/>
+                    </svg>
+                    Fazer uma Consulta
+                </h2>
+
+                <label for="questionInput" class="block text-xs text-gold-300/70 mb-1.5">
+                    Pergunta ou intenção (opcional):
+                </label>
+                <textarea id="questionInput" rows="3" placeholder="Ex: Este é o momento ideal para iniciar meu novo projeto?" class="w-full rounded-xl bg-mystic-950/80 border border-gold-500/30 px-3.5 py-2.5 text-sm text-amber-50 placeholder-slate-500 focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400/50 transition-all resize-none"></textarea>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 mt-4">
+                    <button id="consultBtn" class="btn-mystic flex-1 rounded-xl py-3 px-4 text-mystic-950 font-semibold text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 7v5l3 2" stroke-linecap="round"/>
+                        </svg>
+                        Consultar Pêndulo
+                    </button>
+                    <button id="resetBtn" class="rounded-xl py-3 px-4 bg-mystic-800 hover:bg-mystic-700 border border-gold-500/25 text-gold-300 text-sm font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5" title="Centralizar e parar o pêndulo">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Resetar
+                    </button>
+                </div>
+
+                <!-- Notificação suave (substitui alert) -->
+                <div id="inlineMsg" class="hidden mt-3 text-xs rounded-lg px-3 py-2 bg-amber-500/10 border border-amber-400/30 text-amber-200"></div>
+            </div>
+
+            <!-- Histórico de Consultas -->
+            <div class="rounded-2xl bg-mystic-900/75 border border-gold-500/25 p-5 backdrop-blur-md flex flex-col max-h-[340px]">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-serif text-base font-semibold text-gold-300 tracking-wide flex items-center gap-2">
+                        <svg class="w-4 h-4 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 8v4l2.5 2.5" stroke-linecap="round"/>
+                            <circle cx="12" cy="12" r="9"/>
+                        </svg>
+                        Histórico da Sessão
+                    </h2>
+                    <button id="clearHistoryBtn" class="text-[11px] text-slate-400 hover:text-gold-300 transition-colors cursor-pointer">
+                        Limpar
+                    </button>
+                </div>
+
+                <div id="historyList" class="flex-1 overflow-y-auto pr-1 space-y-2.5 text-sm">
+                    <div id="emptyHistory" class="text-center py-6 text-xs text-slate-500 italic">
+                        Nenhuma consulta realizada ainda nesta sessão.
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="w-full max-w-6xl mx-auto px-4 py-4 text-center text-[11px] text-slate-500 border-t border-gold-500/10 mt-4">
+        Ferramenta interativa de radiestesia virtual para reflexão, foco e entretenimento.
+    </footer>
+
+    <script>
+        /**
+         * ==========================================
+         * CONFIGURAÇÃO DOS GRÁFICOS RADIESTÉSICOS
+         * ==========================================
+         */
+        const CHARTS = {
+            yesno: {
+                id: 'yesno',
+                name: 'Sim / Não / Talvez',
+                subtitle: 'ORÁCULO BÁSICO',
+                options: [
+                    { label: 'SIM', color: '#34d399', desc: 'Resposta Afirmativa' },
+                    { label: 'TALVEZ', color: '#fbbf24', desc: 'Incerto / Aguarde' },
+                    { label: 'NÃO', color: '#f87171', desc: 'Resposta Negativa' },
+                    { label: 'REFORMULE', color: '#a78bfa', desc: 'Esclareça a pergunta' },
+                ]
+            },
+            bovis: {
+                id: 'bovis',
+                name: 'Biômetro de Bovis',
+                subtitle: 'UNIDADES ANGSTRÖM',
+                options: [
+                    { label: '0–2.000', color: '#ef4444', desc: 'Energia muito baixa' },
+                    { label: '3.000', color: '#f97316', desc: 'Baixa vitalidade' },
+                    { label: '5.000', color: '#f59e0b', desc: 'Abaixo do neutro' },
+                    { label: '6.500', color: '#eab308', desc: 'Nível Neutro' },
+                    { label: '7.500', color: '#84cc16', desc: 'Vitalidade saudável' },
+                    { label: '8.500', color: '#22c55e', desc: 'Energia elevada' },
+                    { label: '10.000+', color: '#38bdf8', desc: 'Altíssima vibração' },
+                ]
+            },
+            chakras: {
+                id: 'chakras',
+                name: 'Chakras & Cores',
+                subtitle: 'CENTROS ENERGÉTICOS',
+                options: [
+                    { label: 'Básico', color: '#ef4444', desc: 'Vermelho • Raiz' },
+                    { label: 'Sacral', color: '#f97316', desc: 'Laranja • Criatividade' },
+                    { label: 'Plexo Solar', color: '#eab308', desc: 'Amarelo • Poder' },
+                    { label: 'Cardíaco', color: '#22c55e', desc: 'Verde • Amor' },
+                    { label: 'Laríngeo', color: '#38bdf8', desc: 'Azul Claro • Expressão' },
+                    { label: 'Frontal', color: '#6366f1', desc: 'Índigo • Intuição' },
+                    { label: 'Coronário', color: '#c084fc', desc: 'Violeta • Conexão' },
+                ]
+            },
+            percent: {
+                id: 'percent',
+                name: 'Porcentagem (0–100%)',
+                subtitle: 'ESCALA DE PROBABILIDADE',
+                options: [
+                    { label: '0%', color: '#ef4444', desc: 'Nulo' },
+                    { label: '20%', color: '#f97316', desc: 'Muito baixo' },
+                    { label: '40%', color: '#f59e0b', desc: 'Moderado baixo' },
+                    { label: '50%', color: '#eab308', desc: 'Equilíbrio / Meio' },
+                    { label: '60%', color: '#a3e635', desc: 'Favorável' },
+                    { label: '80%', color: '#22c55e', desc: 'Muito favorável' },
+                    { label: '100%', color: '#34d399', desc: 'Plenitude / Total' },
+                ]
+            }
+        };
+
+        /**
+         * Materiais disponíveis para o pêndulo
+         */
+        const MATERIALS = {
+            brass: {
+                name: 'Latão Dourado',
+                chainColor: 'rgba(226, 194, 117, 0.85)',
+                chainHighlight: '#fff6d6',
+                gradStops: ['#fff7d6', '#e6c265', '#b58627', '#61430e'],
+                glow: 'rgba(226, 194, 117, 0.45)'
+            },
+            quartz: {
+                name: 'Quartzo Transparente',
+                chainColor: 'rgba(210, 225, 240, 0.8)',
+                chainHighlight: '#ffffff',
+                gradStops: ['#ffffff', 'rgba(224, 242, 254, 0.85)', 'rgba(148, 163, 184, 0.7)', 'rgba(71, 85, 105, 0.8)'],
+                glow: 'rgba(186, 230, 253, 0.5)'
+            },
+            amethyst: {
+                name: 'Ametista',
+                chainColor: 'rgba(200, 180, 220, 0.8)',
+                chainHighlight: '#f5d0fe',
+                gradStops: ['#f5d0fe', '#c084fc', '#7e22ce', '#3b0764'],
+                glow: 'rgba(192, 132, 252, 0.55)'
+            },
+            copper: {
+                name: 'Cobre',
+                chainColor: 'rgba(224, 146, 108, 0.85)',
+                chainHighlight: '#ffedd5',
+                gradStops: ['#ffedd5', '#ea925d', '#b45324', '#5c2309'],
+                glow: 'rgba(234, 146, 93, 0.45)'
+            }
+        };
+
+        /**
+         * ==========================================
+         * ESTADO GLOBAL DA APLICAÇÃO
+         * ==========================================
+         */
+        const canvas = document.getElementById('radiesthesiaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = 600;
+        let height = 600;
+        let dpr = window.devicePixelRatio || 1;
+        let cx = 300;
+        let cy = 300;
+        let boardRadius = 240;
+
+        let currentChartKey = 'yesno';
+        let currentMaterialKey = 'brass';
+        let highlightedIndex = -1;
+        let highlightAlpha = 0;
+
+        // Física do Pêndulo (posição da ponta em relação ao centro de ancoragem)
+        const pendulum = {
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            isDragging: false,
+            mode: 'free', // 'free' | 'consulting' | 'settled'
+            consultStartTime: 0,
+            consultDuration: 4200, // ms até estabilizar
+            targetIndex: -1,
+            targetAngle: 0,
+            trail: []
+        };
+
+        // Partículas de brilho
+        let particles = [];
+
+        // Histórico de consultas
+        let history = [];
+
+        // Elementos DOM
+        const statusBadge = document.getElementById('statusBadge');
+        const resultOverlay = document.getElementById('resultOverlay');
+        const resultText = document.getElementById('resultText');
+        const questionInput = document.getElementById('questionInput');
+        const consultBtn = document.getElementById('consultBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const historyList = document.getElementById('historyList');
+        const emptyHistory = document.getElementById('emptyHistory');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const inlineMsg = document.getElementById('inlineMsg');
+
+        /**
+         * ==========================================
+         * REDIMENSIONAMENTO RESPONSIVO DO CANVAS
+         * ==========================================
+         */
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            width = rect.width;
+            height = rect.height;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            cx = width / 2;
+            cy = height / 2;
+            boardRadius = Math.min(width, height) * 0.42;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        /**
+         * ==========================================
+         * FUNÇÕES UTILITÁRIAS
+         * ==========================================
+         */
+        function showInlineMessage(text) {
+            inlineMsg.textContent = text;
+            inlineMsg.classList.remove('hidden');
+            setTimeout(() => {
+                inlineMsg.classList.add('hidden');
+            }, 3500);
+        }
+
+        function spawnSparkles(x, y, color = '#e2c275', count = 24) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.6 + Math.random() * 2.4;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1,
+                    decay: 0.012 + Math.random() * 0.018,
+                    size: 1.5 + Math.random() * 2.8,
+                    color
+                });
+            }
+        }
+
+        function addHistoryItem(question, chartName, answerLabel, answerColor) {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            history.unshift({
+                question: question.trim() || 'Consulta silenciosa',
+                chartName,
+                answerLabel,
+                answerColor,
+                time: timeStr
+            });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                emptyHistory.classList.remove('hidden');
+                historyList.innerHTML = '';
+                historyList.appendChild(emptyHistory);
+                return;
+            }
+            emptyHistory.classList.add('hidden');
+            historyList.innerHTML = history.map(item => `
+                <div class="rounded-xl bg-mystic-950/75 border border-gold-500/20 p-3 transition-all hover:border-gold-400/40">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-400">${item.chartName}</span>
+                        <span class="text-[10px] text-slate-500">${item.time}</span>
+                    </div>
+                    <p class="text-xs text-slate-300 line-clamp-2 mb-1.5 italic">"${escapeHtml(item.question)}"</p>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full" style="background:${item.answerColor}; box-shadow: 0 0 8px ${item.answerColor}"></span>
+                        <span class="font-serif text-sm font-semibold text-gold-300">${escapeHtml(item.answerLabel)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * ==========================================
+         * DESENHO DO TABULEIRO RADIESTÉSICO
+         * ==========================================
+         */
+        function drawBoard() {
+            const chart = CHARTS[currentChartKey];
+            const options = chart.options;
+            const n = options.length;
+            const sectorAngle = (Math.PI * 2) / n;
+
+            // Fundo circular radial suave
+            const bgGrad = ctx.createRadialGradient(cx, cy, boardRadius * 0.1, cx, cy, boardRadius * 1.15);
+            bgGrad.addColorStop(0, '#16233d');
+            bgGrad.addColorStop(0.65, '#0d1526');
+            bgGrad.addColorStop(1, '#070b14');
+            ctx.beginPath();
+            ctx.arc(cx, cy, boardRadius * 1.1, 0, Math.PI * 2);
+            ctx.fillStyle = bgGrad;
+            ctx.fill();
+
+            // Anel externo decorativo
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, boardRadius * 1.04, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(226, 194, 117, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Marcações de grau sutis no anel externo
+            for (let i = 0; i < 72; i++) {
+                const a = (i * Math.PI * 2) / 72;
+                const inner = i % 6 === 0 ? boardRadius * 0.99 : boardRadius * 1.01;
+                const outer = boardRadius * 1.04;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+                ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+                ctx.strokeStyle = i % 6 === 0 ? 'rgba(226, 194, 117, 0.55)' : 'rgba(226, 194, 117, 0.18)';
+                ctx.lineWidth = i % 6 === 0 ? 1.5 : 1;
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Desenho dos setores
+            const startOffset = -Math.PI / 2 - sectorAngle / 2;
+
+            for (let i = 0; i < n; i++) {
+                const a0 = startOffset + i * sectorAngle;
+                const a1 = a0 + sectorAngle;
+                const midAngle = (a0 + a1) / 2;
+                const opt = options[i];
+                const isHighlighted = (i === highlightedIndex && highlightAlpha > 0.01);
+
+                // Preenchimento do setor
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, boardRadius * 0.96, a0, a1);
+                ctx.closePath();
+
+                if (isHighlighted) {
+                    const secGrad = ctx.createRadialGradient(cx, cy, boardRadius * 0.2, cx, cy, boardRadius * 0.96);
+                    secGrad.addColorStop(0, hexToRgba(opt.color, 0.08 * highlightAlpha));
+                    secGrad.addColorStop(1, hexToRgba(opt.color, 0.34 * highlightAlpha));
+                    ctx.fillStyle = secGrad;
+                } else {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(226, 194, 117, 0.035)' : 'rgba(12, 19, 34, 0.25)';
+                }
+                ctx.fill();
+
+                // Borda divisória do setor
+                ctx.strokeStyle = isHighlighted ? hexToRgba(opt.color, 0.8 * highlightAlpha) : 'rgba(226, 194, 117, 0.28)';
+                ctx.lineWidth = isHighlighted ? 2 : 1;
+                ctx.stroke();
+
+                // Faixa colorida sutil na borda do setor
+                ctx.beginPath();
+                ctx.arc(cx, cy, boardRadius * 0.96, a0 + 0.02, a1 - 0.02);
+                ctx.strokeStyle = hexToRgba(opt.color, isHighlighted ? 0.95 : 0.45);
+                ctx.lineWidth = isHighlighted ? 6 : 3.5;
+                ctx.stroke();
+
+                // Texto do setor
+                const textDist = boardRadius * 0.68;
+                const tx = cx + Math.cos(midAngle) * textDist;
+                const ty = cy + Math.sin(midAngle) * textDist;
+
+                ctx.save();
+                ctx.translate(tx, ty);
+                // Mantém o texto sempre legível
+                let rot = midAngle + Math.PI / 2;
+                if (midAngle > 0 && midAngle < Math.PI) {
+                    rot = midAngle - Math.PI / 2;
+                }
+                ctx.rotate(rot);
+
+                ctx.font = `${isHighlighted ? '700' : '600'} ${Math.max(11, Math.round(boardRadius * 0.068))}px Cinzel, serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = isHighlighted ? '#ffffff' : 'rgba(245, 224, 163, 0.9)';
+                if (isHighlighted) {
+                    ctx.shadowColor = opt.color;
+                    ctx.shadowBlur = 14;
+                }
+                ctx.fillText(opt.label, 0, 0);
+                ctx.restore();
+            }
+
+            // Círculo interno místico
+            ctx.beginPath();
+            ctx.arc(cx, cy, boardRadius * 0.36, 0, Math.PI * 2);
+            ctx.fillStyle = '#0a101d';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(226, 194, 117, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Geometria sagrada sutil no centro (estrela de 8 pontas)
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.strokeStyle = 'rgba(226, 194, 117, 0.14)';
+            ctx.lineWidth = 1;
+            const sr = boardRadius * 0.3;
+            for (let j = 0; j < 2; j++) {
+                ctx.beginPath();
+                const rot = j * Math.PI / 4;
+                for (let k = 0; k < 4; k++) {
+                    const ang = rot + k * Math.PI / 2;
+                    const px = Math.cos(ang) * sr;
+                    const py = Math.sin(ang) * sr;
+                    if (k === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Ponto central de ancoragem
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#e2c275';
+            ctx.fill();
+        }
+
+        function hexToRgba(hex, alpha) {
+            const c = hex.replace('#', '');
+            const r = parseInt(c.substring(0, 2), 16);
+            const g = parseInt(c.substring(2, 4), 16);
+            const b = parseInt(c.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        /**
+         * ==========================================
+         * FÍSICA E DESENHO DO PÊNDULO VIRTUAL
+         * ==========================================
+         */
+        function updatePhysics(now) {
+            if (pendulum.isDragging) {
+                pendulum.trail.push({ x: cx + pendulum.x, y: cy + pendulum.y, alpha: 0.45 });
+                if (pendulum.trail.length > 18) pendulum.trail.shift();
+                return;
+            }
+
+            if (pendulum.mode === 'consulting') {
+                const elapsed = now - pendulum.consultStartTime;
+                const progress = Math.min(elapsed / pendulum.consultDuration, 1);
+
+                // Fase 1: Oscilação circular/suave que gradualmente se alinha ao ângulo alvo
+                const swingFreq = 0.0085;
+                const targetAmp = boardRadius * 0.66;
+                // Easing suave para a amplitude crescer e depois oscilar firmemente no eixo
+                const env = Math.sin(progress * Math.PI * 0.5);
+                const osc = Math.sin(elapsed * swingFreq);
+
+                // Pequena oscilação perpendicular que diminui até zero
+                const perpFactor = (1 - progress) * 0.45;
+                const perpOsc = Math.cos(elapsed * swingFreq * 1.15) * perpFactor;
+
+                const dirX = Math.cos(pendulum.targetAngle);
+                const dirY = Math.sin(pendulum.targetAngle);
+                const perpX = -dirY;
+                const perpY = dirX;
+
+                // Move suavemente em direção à direção alvo (com oscilação de vaivém radiestésica)
+                const radialPos = env * (0.28 + 0.72 * Math.abs(osc)) * targetAmp;
+                const desiredX = dirX * radialPos + perpX * (perpOsc * targetAmp * 0.35);
+                const desiredY = dirY * radialPos + perpY * (perpOsc * targetAmp * 0.35);
+
+                pendulum.x += (desiredX - pendulum.x) * 0.14;
+                pendulum.y += (desiredY - pendulum.y) * 0.14;
+
+                if (progress >= 1) {
+                    pendulum.mode = 'settled';
+                    highlightedIndex = pendulum.targetIndex;
+                    const chart = CHARTS[currentChartKey];
+                    const chosen = chart.options[pendulum.targetIndex];
+
+                    // Efeito de brilho e partículas
+                    const tipX = cx + Math.cos(pendulum.targetAngle) * boardRadius * 0.66;
+                    const tipY = cy + Math.sin(pendulum.targetAngle) * boardRadius * 0.66;
+                    spawnSparkles(tipX, tipY, chosen.color, 30);
+
+                    // Atualiza UI
+                    statusBadge.textContent = 'Consulta finalizada';
+                    resultText.textContent = `${chosen.label} — ${chosen.desc}`;
+                    resultOverlay.classList.remove('opacity-0', 'translate-y-2');
+                    consultBtn.disabled = false;
+
+                    addHistoryItem(questionInput.value, chart.name, chosen.label, chosen.color);
+                }
+            } else if (pendulum.mode === 'settled') {
+                // Mantém uma oscilação radiestésica delicada sobre a resposta
+                const elapsed = now - pendulum.consultStartTime;
+                const amp = boardRadius * 0.64 + Math.sin(elapsed * 0.005) * (boardRadius * 0.07);
+                const desiredX = Math.cos(pendulum.targetAngle) * amp;
+                const desiredY = Math.sin(pendulum.targetAngle) * amp;
+                pendulum.x += (desiredX - pendulum.x) * 0.08;
+                pendulum.y += (desiredY - pendulum.y) * 0.08;
+                highlightAlpha = Math.min(highlightAlpha + 0.04, 1);
+            } else {
+                // Modo Livre: Física de mola/pêndulo com gravidade central e amortecimento
+                const k = 0.018; // rigidez da mola
+                const damping = 0.968; // resistência do ar
+
+                const ax = -k * pendulum.x;
+                const ay = -k * pendulum.y;
+
+                pendulum.vx = (pendulum.vx + ax) * damping;
+                pendulum.vy = (pendulum.vy + ay) * damping;
+
+                pendulum.x += pendulum.vx;
+                pendulum.y += pendulum.vy;
+
+                highlightAlpha = Math.max(highlightAlpha - 0.05, 0);
+            }
+
+            // Rastro suave
+            const speed = Math.hypot(pendulum.vx, pendulum.vy);
+            if (pendulum.mode === 'consulting' || speed > 0.6) {
+                pendulum.trail.push({ x: cx + pendulum.x, y: cy + pendulum.y, alpha: 0.35 });
+                if (pendulum.trail.length > 20) pendulum.trail.shift();
+            } else if (pendulum.trail.length > 0) {
+                pendulum.trail.shift();
+            }
+        }
+
+        function drawPendulum() {
+            const mat = MATERIALS[currentMaterialKey];
+            const tipX = cx + pendulum.x;
+            const tipY = cy + pendulum.y;
+
+            // Desenha o rastro de energia
+            if (pendulum.trail.length > 1) {
+                ctx.save();
+                for (let i = 1; i < pendulum.trail.length; i++) {
+                    const p0 = pendulum.trail[i - 1];
+                    const p1 = pendulum.trail[i];
+                    const ratio = i / pendulum.trail.length;
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.lineTo(p1.x, p1.y);
+                    ctx.strokeStyle = mat.glow;
+                    ctx.globalAlpha = ratio * 0.35;
+                    ctx.lineWidth = ratio * 4;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Desenha a sombra projetada no tabuleiro
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(tipX + 6, tipY + 14, 10, 5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.filter = 'blur(4px)';
+            ctx.fill();
+            ctx.restore();
+
+            // Desenha a corrente/fio partindo do ponto de ancoragem (topo sutil em perspectiva)
+            const anchorX = cx;
+            const anchorY = cy - boardRadius * 0.92;
+            const dx = tipX - anchorX;
+            const dy = tipY - anchorY;
+            const dist = Math.hypot(dx, dy);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(anchorX, anchorY);
+            // Curva leve para simular flexibilidade da corrente
+            const ctrlX = (anchorX + tipX) / 2 + pendulum.vx * -1.2;
+            const ctrlY = (anchorY + tipY) / 2 + 12;
+            ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+            ctx.strokeStyle = mat.chainColor;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 2.5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Elos sutilmente brilhantes no ponto de fixação superior
+            ctx.beginPath();
+            ctx.arc(anchorX, anchorY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = mat.chainHighlight;
+            ctx.fill();
+            ctx.restore();
+
+            // Desenha a ponta do pêndulo (formato de gota / cristal)
+            const angle = Math.atan2(tipY - ctrlY, tipX - ctrlX) - Math.PI / 2;
+            const bobSize = Math.max(15, boardRadius * 0.085);
+
+            ctx.save();
+            ctx.translate(tipX, tipY);
+            ctx.rotate(angle);
+
+            // Brilho ao redor do pêndulo
+            ctx.shadowColor = mat.glow;
+            ctx.shadowBlur = pendulum.mode === 'consulting' ? 20 : 12;
+
+            // Corpo em forma de cristal facetado / gota
+            ctx.beginPath();
+            ctx.moveTo(0, bobSize * 1.15); // ponta inferior
+            ctx.lineTo(bobSize * 0.58, 0); // lateral direita
+            ctx.lineTo(0, -bobSize * 0.85); // topo
+            ctx.lineTo(-bobSize * 0.58, 0); // lateral esquerda
+            ctx.closePath();
+
+            const grad = ctx.createLinearGradient(-bobSize * 0.5, -bobSize * 0.6, bobSize * 0.5, bobSize);
+            grad.addColorStop(0, mat.gradStops[0]);
+            grad.addColorStop(0.35, mat.gradStops[1]);
+            grad.addColorStop(0.75, mat.gradStops[2]);
+            grad.addColorStop(1, mat.gradStops[3]);
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Linhas de faceta para efeito 3D
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(0, -bobSize * 0.85);
+            ctx.lineTo(0, bobSize * 1.15);
+            ctx.moveTo(-bobSize * 0.58, 0);
+            ctx.lineTo(bobSize * 0.58, 0);
+            ctx.stroke();
+
+            // Contorno fino
+            ctx.beginPath();
+            ctx.moveTo(0, bobSize * 1.15);
+            ctx.lineTo(bobSize * 0.58, 0);
+            ctx.lineTo(0, -bobSize * 0.85);
+            ctx.lineTo(-bobSize * 0.58, 0);
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function updateAndDrawParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 10;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Loop Principal de Animação
+         */
+        function animate(now) {
+            ctx.clearRect(0, 0, width, height);
+            drawBoard();
+            updatePhysics(now || performance.now());
+            drawPendulum();
+            updateAndDrawParticles();
+            requestAnimationFrame(animate);
+        }
+
+        /**
+         * ==========================================
+         * INTERAÇÃO DE MOUSE E TOQUE (ARRASTE)
+         * ==========================================
+         */
+        let lastDragX = 0;
+        let lastDragY = 0;
+        let lastDragTime = 0;
+
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left - cx,
+                y: clientY - rect.top - cy
+            };
+        }
+
+        function onPointerDown(e) {
+            if (pendulum.mode === 'consulting') return;
+            const pos = getPointerPos(e);
+            pendulum.isDragging = true;
+            pendulum.mode = 'free';
+            highlightedIndex = -1;
+            resultOverlay.classList.add('opacity-0', 'translate-y-2');
+            statusBadge.textContent = 'Modo Livre • Solte para oscilar';
+
+            pendulum.x = pos.x;
+            pendulum.y = pos.y;
+            lastDragX = pos.x;
+            lastDragY = pos.y;
+            lastDragTime = performance.now();
+            pendulum.vx = 0;
+            pendulum.vy = 0;
+        }
+
+        function onPointerMove(e) {
+            if (!pendulum.isDragging) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+            const now = performance.now();
+            const dt = Math.max(now - lastDragTime, 8);
+
+            // Limita o arraste à área do tabuleiro
+            const maxR = boardRadius * 0.92;
+            const r = Math.hypot(pos.x, pos.y);
+            if (r > maxR) {
+                pos.x = (pos.x / r) * maxR;
+                pos.y = (pos.y / r) * maxR;
+            }
+
+            pendulum.vx = ((pos.x - lastDragX) / dt) * 14;
+            pendulum.vy = ((pos.y - lastDragY) / dt) * 14;
+            pendulum.x = pos.x;
+            pendulum.y = pos.y;
+
+            lastDragX = pos.x;
+            lastDragY = pos.y;
+            lastDragTime = now;
+        }
+
+        function onPointerUp() {
+            if (!pendulum.isDragging) return;
+            pendulum.isDragging = false;
+            statusBadge.textContent = 'Modo Livre • Arraste o pêndulo';
+        }
+
+        canvas.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+
+        canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+        window.addEventListener('touchmove', onPointerMove, { passive: false });
+        window.addEventListener('touchend', onPointerUp);
+
+        /**
+         * ==========================================
+         * EVENTOS DOS BOTÕES E INTERFACE
+         * ==========================================
+         */
+        // Trocar gráfico
+        document.querySelectorAll('.chart-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.chart;
+                if (key === currentChartKey) return;
+                currentChartKey = key;
+
+                document.querySelectorAll('.chart-tab').forEach(b => {
+                    b.className = 'chart-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border border-gold-500/20 bg-mystic-900/70 text-slate-300 hover:border-gold-400/40 hover:text-gold-300 cursor-pointer';
+                });
+                btn.className = 'chart-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border border-gold-400/60 bg-gold-500/20 text-gold-300 shadow-lg shadow-gold-500/10 cursor-pointer';
+
+                resetPendulum();
+            });
+        });
+
+        // Trocar material do pêndulo
+        document.querySelectorAll('.material-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentMaterialKey = btn.dataset.material;
+                document.querySelectorAll('.material-btn').forEach(b => {
+                    b.className = 'material-btn px-2.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 text-slate-300 hover:text-white border border-transparent cursor-pointer';
+                });
+                btn.className = 'material-btn px-2.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 bg-gold-500/20 text-gold-300 border border-gold-400/50 cursor-pointer';
+            });
+        });
+
+        // Iniciar Consulta Automática
+        consultBtn.addEventListener('click', () => {
+            const chart = CHARTS[currentChartKey];
+            const n = chart.options.length;
+            const sectorAngle = (Math.PI * 2) / n;
+            const startOffset = -Math.PI / 2 - sectorAngle / 2;
+
+            const chosenIndex = Math.floor(Math.random() * n);
+            const targetAngle = startOffset + chosenIndex * sectorAngle + sectorAngle / 2;
+
+            pendulum.targetIndex = chosenIndex;
+            pendulum.targetAngle = targetAngle;
+            pendulum.mode = 'consulting';
+            pendulum.consultStartTime = performance.now();
+            highlightedIndex = -1;
+            highlightAlpha = 0;
+
+            consultBtn.disabled = true;
+            resultOverlay.classList.add('opacity-0', 'translate-y-2');
+            statusBadge.textContent = 'Sintonizando resposta...';
+            showInlineMessage('Concentre-se na sua intenção enquanto o pêndulo alinha sua oscilação.');
+        });
+
+        // Resetar Pêndulo
+        function resetPendulum() {
+            pendulum.mode = 'free';
+            pendulum.x = 0;
+            pendulum.y = 0;
+            pendulum.vx = 0;
+            pendulum.vy = 0;
+            pendulum.trail = [];
+            highlightedIndex = -1;
+            highlightAlpha = 0;
+            consultBtn.disabled = false;
+            resultOverlay.classList.add('opacity-0', 'translate-y-2');
+            statusBadge.textContent = 'Modo Livre • Arraste o pêndulo';
+        }
+
+        resetBtn.addEventListener('click', resetPendulum);
+
+        // Limpar Histórico
+        clearHistoryBtn.addEventListener('click', () => {
+            history = [];
+            renderHistory();
+        });
+
+        // Iniciar loop ao carregar
+        window.onload = () => {
+            resizeCanvas();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
